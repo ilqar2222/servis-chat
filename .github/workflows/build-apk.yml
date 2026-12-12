@@ -25,8 +25,8 @@ jobs:
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
+          packages: ''
 
-      - packages: ''
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
@@ -236,29 +236,4 @@ jobs:
                 perms.add(Manifest.permission.READ_EXTERNAL_STORAGE);
               }
               if (!perms.isEmpty()) {
-                mediaPermLauncher.launch(perms.toArray(new String[0]));
-              }
-            }
-
-            @Override
-            public void onBackPressed() {
-              if (webView != null && webView.canGoBack()) {
-                webView.goBack();
-              } else {
-                super.onBackPressed();
-              }
-            }
-          }
-          EOF
-
-      - name: Build APK with Gradle
-        run: |
-          cd android-wrapper
-          gradle wrapper --gradle-version 8.5 --no-daemon
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: servis-chat-apk
-          path: android-wrapper/app/build/outputs/apk/debug/app-debug.apk
+                mediaPermLauncher.launch(perms
