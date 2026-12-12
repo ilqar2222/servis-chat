@@ -1,2 +1,0 @@
-# servis-chat
-by hiddenman
