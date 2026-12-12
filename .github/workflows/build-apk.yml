@@ -1,1 +1,253 @@
-https://ilqar2222.github.io/servis-chat/
+name: Build Lightweight WebView APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create minimal Android WebView project
+        run: |
+          mkdir -p android-wrapper/app/src/main/java/com/servis/chat
+          mkdir -p android-wrapper/app/src/main/res/values
+          mkdir -p android-wrapper/app/src/main/res/xml
+
+          cat << 'EOF' > android-wrapper/settings.gradle
+          rootProject.name = "ServisChat"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > android-wrapper/build.gradle
+          buildscript {
+            repositories {
+              google()
+              mavenCentral()
+            }
+            dependencies {
+              classpath 'com.android.tools.build:gradle:8.2.2'
+            }
+          }
+          allprojects {
+            repositories {
+              google()
+              mavenCentral()
+            }
+          }
+          EOF
+
+          cat << 'EOF' > android-wrapper/app/build.gradle
+          plugins {
+            id 'com.android.application'
+          }
+          android {
+            namespace 'com.servis.chat'
+            compileSdk 34
+            defaultConfig {
+              applicationId "com.servis.chat"
+              minSdk 23
+              targetSdk 34
+              versionCode 1
+              versionName "1.0"
+            }
+            buildTypes {
+              release {
+                minifyEnabled false
+              }
+            }
+          }
+          dependencies {
+            implementation 'androidx.appcompat:appcompat:1.6.1'
+            implementation 'androidx.webkit:webkit:1.10.0'
+          }
+          EOF
+
+          cat << 'EOF' > android-wrapper/app/src/main/res/values/strings.xml
+          <resources>
+            <string name="app_name">Servis</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > android-wrapper/app/src/main/res/xml/file_paths.xml
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+            <cache-path name="cache" path="." />
+          </paths>
+          EOF
+
+          cat << 'EOF' > android-wrapper/app/src/main/AndroidManifest.xml
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <uses-permission android:name="android.permission.RECORD_AUDIO" />
+            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+            <uses-permission android:name="android.permission.CAMERA" />
+            <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+            <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+
+            <application
+              android:label="@string/app_name"
+              android:usesCleartextTraffic="false"
+              android:theme="@style/Theme.AppCompat.NoActionBar">
+              <activity
+                android:name=".MainActivity"
+                android:exported="true"
+                android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > android-wrapper/app/src/main/java/com/servis/chat/MainActivity.java
+          package com.servis.chat;
+
+          import android.Manifest;
+          import android.annotation.SuppressLint;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.webkit.PermissionRequest;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import androidx.activity.result.ActivityResultLauncher;
+          import androidx.activity.result.contract.ActivityResultContracts;
+          import androidx.appcompat.app.AppCompatActivity;
+          import androidx.core.content.ContextCompat;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class MainActivity extends AppCompatActivity {
+            private static final String CHAT_URL = "https://ilqar2222.github.io/servis-chat/";
+            private WebView webView;
+            private ValueCallback<Uri[]> filePathCallback;
+            private PermissionRequest pendingPermissionRequest;
+
+            private final ActivityResultLauncher<String[]> mediaPermLauncher =
+              registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {});
+
+            private final ActivityResultLauncher<String> micPermLauncher =
+              registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (pendingPermissionRequest != null) {
+                  if (granted) {
+                    pendingPermissionRequest.grant(pendingPermissionRequest.getResources());
+                  } else {
+                    pendingPermissionRequest.deny();
+                  }
+                  pendingPermissionRequest = null;
+                }
+              });
+
+            private final ActivityResultLauncher<String[]> fileChooserLauncher =
+              registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), uris -> {
+                if (filePathCallback != null) {
+                  Uri[] arr = (uris != null && !uris.isEmpty()) ? uris.toArray(new Uri[0]) : null;
+                  filePathCallback.onReceiveValue(arr);
+                  filePathCallback = null;
+                }
+              });
+
+            @SuppressLint("SetJavaScriptEnabled")
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              webView = new WebView(this);
+              setContentView(webView);
+
+              requestBasicPermissions();
+
+              WebSettings s = webView.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setMediaPlaybackRequiresUserGesture(false);
+              s.setAllowFileAccess(true);
+
+              webView.setWebViewClient(new WebViewClient());
+              webView.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onPermissionRequest(final PermissionRequest request) {
+                  runOnUiThread(() -> {
+                    boolean needsAudio = false;
+                    for (String res : request.getResources()) {
+                      if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
+                        needsAudio = true;
+                      }
+                    }
+                    if (needsAudio && ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                      pendingPermissionRequest = request;
+                      micPermLauncher.launch(Manifest.permission.RECORD_AUDIO);
+                    } else {
+                      request.grant(request.getResources());
+                    }
+                  });
+                }
+
+                @Override
+                public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                  if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                  }
+                  filePathCallback = callback;
+                  fileChooserLauncher.launch(new String[]{"image/*"});
+                  return true;
+                }
+              });
+
+              webView.loadUrl(CHAT_URL);
+            }
+
+            private void requestBasicPermissions() {
+              List<String> perms = new ArrayList<>();
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
+                  perms.add(Manifest.permission.READ_MEDIA_IMAGES);
+                }
+              } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                perms.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+              }
+              if (!perms.isEmpty()) {
+                mediaPermLauncher.launch(perms.toArray(new String[0]));
+              }
+            }
+
+            @Override
+            public void onBackPressed() {
+              if (webView != null && webView.canGoBack()) {
+                webView.goBack();
+              } else {
+                super.onBackPressed();
+              }
+            }
+          }
+          EOF
+
+      - name: Build APK with Gradle
+        run: |
+          cd android-wrapper
+          gradle assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: servis-chat-apk
+          path: android-wrapper/app/build/outputs/apk/debug/app-debug.apk
