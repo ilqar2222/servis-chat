@@ -2,17 +2,21 @@
 <html lang="az">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Servis Çat</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0b141a; color: #e9edef; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    
+    html, body {
+      width: 100%; max-width: 100vw; height: 100dvh;
+      background: #0b141a; color: #e9edef;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
     /* GİRİŞ EKRANI */
     #login-screen {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      height: 100%; padding: 24px; background: #111b21;
+      width: 100%; height: 100%; padding: 24px; background: #111b21;
     }
     #login-screen img {
       width: 120px; height: 120px; object-fit: contain; margin-bottom: 28px; border-radius: 24px;
@@ -32,29 +36,52 @@
     #login-error { color: #ff6b6b; font-size: 14px; text-align: center; min-height: 20px; }
 
     /* ÇAT EKRANI */
-    #chat-screen { display: none; flex-direction: column; height: 100%; }
-    
-    .chat-header {
-      background: #202c33; padding: 12px 16px; display: flex; align-items: center;
-      justify-content: space-between; border-bottom: 1px solid #2a3942;
+    #chat-screen {
+      display: none; flex-direction: column;
+      width: 100%; max-width: 100vw; height: 100dvh; overflow: hidden;
     }
-    .header-left { display: flex; align-items: center; gap: 10px; }
-    .header-left img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #111b21; }
-    .header-title { font-weight: 600; font-size: 16px; }
-    .header-sub { font-size: 12px; color: #00a884; }
+
+    .chat-header {
+      background: #202c33; padding: 10px 12px; display: flex; align-items: center;
+      justify-content: space-between; border-bottom: 1px solid #2a3942;
+      width: 100%; max-width: 100vw; flex-shrink: 0; gap: 8px;
+    }
+    .header-left {
+      display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;
+    }
+    .header-left img {
+      width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+      background: #111b21; flex-shrink: 0;
+    }
+    .header-info { min-width: 0; flex: 1; }
+    .header-title-row {
+      display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0;
+    }
+    .header-title { font-weight: 600; font-size: 15px; white-space: nowrap; }
+    .peer-status {
+      font-size: 12px; color: #8696a0; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .peer-status.online { color: #00a884; font-weight: 600; }
+    .header-sub {
+      font-size: 11px; color: #aebac1; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
+    }
     .logout-btn {
       background: transparent; border: 1px solid #3b4a54; color: #aebac1;
-      padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* MESAJ SAHƏSİ */
     #messages-container {
-      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px;
-      background-color: #0b141a;
+      flex: 1; width: 100%; max-width: 100vw; overflow-y: auto; overflow-x: hidden;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+      background-color: #0b141a; min-height: 0;
     }
     .msg {
-      max-width: 78%; padding: 8px 12px; border-radius: 12px; font-size: 15px;
-      line-height: 1.4; position: relative; word-wrap: break-word;
+      max-width: 82%; padding: 8px 12px; border-radius: 12px; font-size: 15px;
+      line-height: 1.4; position: relative; word-wrap: break-word; overflow-wrap: anywhere;
     }
     .msg.mine {
       align-self: flex-end; background: #005c4b; color: #e9edef; border-bottom-right-radius: 2px;
@@ -66,8 +93,23 @@
       max-width: 100%; max-height: 260px; border-radius: 8px; display: block; margin-bottom: 4px; cursor: pointer;
     }
     .msg audio {
-      width: 220px; height: 36px; margin-bottom: 4px; outline: none;
+      max-width: 100%; width: 220px; height: 36px; margin-bottom: 4px; outline: none;
     }
+    .msg a.chat-link {
+      color: #53bdeb; text-decoration: underline; word-break: break-all;
+    }
+    .file-card {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 8px 10px; border-radius: 8px; margin-bottom: 4px;
+      color: #e9edef; text-decoration: none; font-size: 13px;
+    }
+    .file-card:hover { background: rgba(0, 0, 0, 0.35); }
+    .file-icon { font-size: 20px; flex-shrink: 0; }
+    .file-meta { min-width: 0; flex: 1; }
+    .file-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-sub { font-size: 11px; color: #aebac1; }
+
     .msg-meta {
       display: flex; align-items: center; justify-content: flex-end; gap: 4px;
       font-size: 11px; color: rgba(233, 237, 239, 0.65); margin-top: 3px;
@@ -78,23 +120,48 @@
     .status-delivered { color: #aebac1; }
     .status-read { color: #53bdeb; }
 
-    /* AŞAĞI YAZMA PANELİ */
+    /* YAZIR İNDİKATORU */
+    #typing-indicator {
+      display: none; padding: 4px 14px 6px; font-size: 12px; font-style: italic;
+      color: #00a884; background: #0b141a; flex-shrink: 0;
+    }
+
+    /* SMAYLİK PANELİ */
+    #emoji-picker {
+      display: none; flex-wrap: wrap; gap: 6px; padding: 8px 10px;
+      background: #182229; border-top: 1px solid #2a3942;
+      max-height: 132px; overflow-y: auto; width: 100%; max-width: 100vw; flex-shrink: 0;
+    }
+    .emoji-btn {
+      width: 36px; height: 36px; border: none; border-radius: 8px;
+      background: #202c33; font-size: 20px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .emoji-btn:active { background: #2a3942; transform: scale(0.95); }
+
+    /* AŞAĞI YAZMA PANELİ (EKRAN ÖLÇÜSÜNƏ TAM UYĞUN) */
     .chat-input-area {
-      background: #202c33; padding: 8px 10px; display: flex; align-items: center; gap: 8px;
+      background: #202c33; padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      display: flex; align-items: center; gap: 6px;
+      width: 100%; max-width: 100vw; min-width: 0; flex-shrink: 0;
+      border-top: 1px solid #2a3942;
     }
     .icon-btn {
-      width: 42px; height: 42px; border-radius: 50%; border: none; background: #2a3942;
-      color: #aebac1; font-size: 19px; display: flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 50%; border: none; background: #2a3942;
+      color: #aebac1; font-size: 17px; display: flex; align-items: center; justify-content: center;
       cursor: pointer; flex-shrink: 0;
     }
     .icon-btn.recording { background: #ea4335; color: #fff; animation: pulse 1s infinite; }
     @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
-    
+
     #msg-input {
-      flex: 1; padding: 11px 14px; border-radius: 20px; border: none;
+      flex: 1; min-width: 0; width: 100%; padding: 9px 12px; border-radius: 20px; border: none;
       background: #2a3942; color: #fff; font-size: 15px; outline: none;
     }
-    #send-btn { background: #00a884; color: #111b21; font-weight: bold; }
+    #send-btn {
+      width: 38px; height: 38px; background: #00a884; color: #111b21;
+      font-weight: bold; font-size: 16px; flex-shrink: 0;
+    }
 
     /* ŞƏKİL BÖYÜTMƏ MODALI */
     #img-modal {
@@ -122,8 +189,11 @@
     <div class="chat-header">
       <div class="header-left">
         <img src="logo.png" alt="Servis Logo" onerror="this.style.display='none'">
-        <div>
-          <div class="header-title">Servis Çat</div>
+        <div class="header-info">
+          <div class="header-title-row">
+            <span class="header-title" id="peer-name">Servis Çat</span>
+            <span class="peer-status" id="peer-status"></span>
+          </div>
           <div class="header-sub" id="current-user-label">Bağlıdır</div>
         </div>
       </div>
@@ -132,12 +202,19 @@
 
     <div id="messages-container"></div>
 
+    <div id="typing-indicator">Yazır...</div>
+
+    <div id="emoji-picker"></div>
+
     <div class="chat-input-area">
       <input type="file" id="image-picker" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+      <input type="file" id="file-picker" accept="*/*" style="display:none" onchange="handleFileUpload(event)">
+      <button class="icon-btn" title="Smayliklər" onclick="toggleEmojiPicker()">😊</button>
+      <button class="icon-btn" title="Fayl göndər" onclick="document.getElementById('file-picker').click()">📎</button>
       <button class="icon-btn" title="Şəkil göndər" onclick="document.getElementById('image-picker').click()">📷</button>
       <button class="icon-btn" id="mic-btn" title="Səs yaz" onclick="toggleAudioRecord()">🎤</button>
-      <input type="text" id="msg-input" placeholder="Mesaj yazın..." onkeypress="if(event.key==='Enter') sendTextMessage()">
-      <button class="icon-btn" id="send-btn" onclick="sendTextMessage()">➤</button>
+      <input type="text" id="msg-input" placeholder="Mesaj və ya link..." oninput="handleTypingInput()" onkeypress="if(event.key==='Enter') sendTextMessage()">
+      <button class="icon-btn" id="send-btn" title="Göndər" onclick="sendTextMessage()">➤</button>
     </div>
   </div>
 
@@ -150,18 +227,57 @@
   const SUPABASE_URL = "https://aytgpdxmrncwrnjmgkjq.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_F2tGzzAlZCHVpXfB6eNoEg_E9I30xwp";
 
+  const EMOJIS = [
+    "😀","😂","😍","🥰","😎","🤩","👍","👎","🙏","👏",
+    "🔥","❤️","💙","💚","✅","⚡","⚙️","🔧","🛠️","📦",
+    "📞","💬","📎","📷","🎤","😊","😉","🤔","😢","😡"
+  ];
+
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   let currentUser = null;
+  let chatChannel = null;
   let mediaRecorder = null;
   let audioChunks = [];
   let isRecording = false;
+  let typingTimeout = null;
+  let lastTypingBroadcast = 0;
 
   window.addEventListener('DOMContentLoaded', async () => {
+    buildEmojiPicker();
     const { data: { session } } = await sb.auth.getSession();
     if (session) {
       initChat(session.user);
     }
   });
+
+  function buildEmojiPicker() {
+    const picker = document.getElementById('emoji-picker');
+    picker.innerHTML = '';
+    EMOJIS.forEach(em => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'emoji-btn';
+      btn.textContent = em;
+      btn.onclick = () => insertEmoji(em);
+      picker.appendChild(btn);
+    });
+  }
+
+  function toggleEmojiPicker() {
+    const picker = document.getElementById('emoji-picker');
+    picker.style.display = picker.style.display === 'flex' ? 'none' : 'flex';
+  }
+
+  function insertEmoji(emoji) {
+    const input = document.getElementById('msg-input');
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? input.value.length;
+    input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
+    const nextPos = start + emoji.length;
+    input.focus();
+    input.setSelectionRange(nextPos, nextPos);
+    handleTypingInput();
+  }
 
   async function handleLogin() {
     const loginVal = document.getElementById('login-user').value.trim();
@@ -193,21 +309,106 @@
   }
 
   async function handleLogout() {
+    saveLastSeen(currentUser?.id, new Date().toISOString());
+    if (chatChannel) {
+      await chatChannel.untrack();
+      await sb.removeChannel(chatChannel);
+    }
     await sb.auth.signOut();
     location.reload();
+  }
+
+  function formatLastSeen(isoString) {
+    if (!isoString) return "";
+    const date = new Date(isoString);
+    if (isNaN(date.getTime())) return "";
+    const now = new Date();
+    const sameDay =
+      date.getFullYear() === now.getFullYear() &&
+      date.getMonth() === now.getMonth() &&
+      date.getDate() === now.getDate();
+
+    const timePart = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (sameDay) {
+      return `son görülmə: ${timePart}`;
+    }
+    const datePart = date.toLocaleDateString([], { day: '2-digit', month: '2-digit' });
+    return `son görülmə: ${datePart} ${timePart}`;
+  }
+
+  function saveLastSeen(userId, isoString) {
+    if (!userId || !isoString) return;
+    try {
+      localStorage.setItem(`servis_last_seen_${userId}`, isoString);
+    } catch (_) {}
+  }
+
+  function getStoredLastSeen() {
+    try {
+      let latest = null;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('servis_last_seen_')) {
+          const uid = k.replace('servis_last_seen_', '');
+          if (currentUser && uid !== currentUser.id) {
+            const val = localStorage.getItem(k);
+            if (!latest || new Date(val) > new Date(latest)) {
+              latest = val;
+            }
+          }
+        }
+      }
+      return latest;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function updatePresenceUI(state) {
+    const statusEl = document.getElementById('peer-status');
+    const allPresences = Object.values(state || {}).flat();
+    const otherOnline = allPresences.filter(p => p && p.user_id && p.user_id !== currentUser?.id);
+
+    if (otherOnline.length > 0) {
+      otherOnline.forEach(p => saveLastSeen(p.user_id, new Date().toISOString()));
+      statusEl.textContent = "xəttdədir";
+      statusEl.className = "peer-status online";
+    } else {
+      const lastSeenIso = getStoredLastSeen();
+      statusEl.textContent = lastSeenIso ? formatLastSeen(lastSeenIso) : "xəttdə deyil";
+      statusEl.className = "peer-status";
+    }
   }
 
   async function initChat(user) {
     currentUser = user;
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('chat-screen').style.display = 'flex';
-    document.getElementById('current-user-label').textContent = user.email.split('@')[0];
+    document.getElementById('current-user-label').textContent = `Siz: ${user.email.split('@')[0]}`;
 
+    updatePresenceUI({});
     await loadMessages();
     subscribeRealtime();
 
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) markIncomingAsRead();
+    document.addEventListener('visibilitychange', async () => {
+      if (!document.hidden) {
+        markIncomingAsRead();
+        if (chatChannel && currentUser) {
+          await chatChannel.track({
+            user_id: currentUser.id,
+            user_name: currentUser.email.split('@')[0],
+            online_at: new Date().toISOString()
+          });
+        }
+      } else if (currentUser) {
+        saveLastSeen(currentUser.id, new Date().toISOString());
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (currentUser) {
+        saveLastSeen(currentUser.id, new Date().toISOString());
+      }
     });
   }
 
@@ -226,10 +427,76 @@
     }
   }
 
+  function handleTypingInput() {
+    if (!chatChannel || !currentUser) return;
+    const now = Date.now();
+    if (now - lastTypingBroadcast > 900) {
+      lastTypingBroadcast = now;
+      chatChannel.send({
+        type: 'broadcast',
+        event: 'typing',
+        payload: {
+          user_id: currentUser.id,
+          user_name: currentUser.email.split('@')[0],
+          isTyping: true
+        }
+      });
+    }
+
+    clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => {
+      chatChannel.send({
+        type: 'broadcast',
+        event: 'typing',
+        payload: {
+          user_id: currentUser.id,
+          user_name: currentUser.email.split('@')[0],
+          isTyping: false
+        }
+      });
+    }, 1800);
+  }
+
   function subscribeRealtime() {
-    sb.channel('public:messages')
+    if (chatChannel) {
+      sb.removeChannel(chatChannel);
+    }
+
+    chatChannel = sb.channel('servis-chat-live', {
+      config: { presence: { key: currentUser.id } }
+    });
+
+    chatChannel
+      .on('presence', { event: 'sync' }, () => {
+        updatePresenceUI(chatChannel.presenceState());
+      })
+      .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+        const nowIso = new Date().toISOString();
+        (leftPresences || []).forEach(p => {
+          if (p && p.user_id) saveLastSeen(p.user_id, nowIso);
+        });
+        updatePresenceUI(chatChannel.presenceState());
+      })
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (!payload || payload.user_id === currentUser.id) return;
+        const ind = document.getElementById('typing-indicator');
+        if (payload.isTyping) {
+          const who = payload.user_name ? `${payload.user_name} yazır...` : 'Yazır...';
+          ind.textContent = who;
+          ind.style.display = 'block';
+          clearTimeout(window.__remoteTypingHide);
+          window.__remoteTypingHide = setTimeout(() => {
+            ind.style.display = 'none';
+          }, 2500);
+        } else {
+          ind.style.display = 'none';
+        }
+      })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
         const msg = payload.new;
+        if (msg.sender_id !== currentUser.id) {
+          document.getElementById('typing-indicator').style.display = 'none';
+        }
         const existing = document.getElementById(`msg-${msg.id}`);
         if (!existing) {
           renderMessage(msg);
@@ -243,7 +510,15 @@
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, payload => {
         updateMessageStatusUI(payload.new.id, payload.new.status);
       })
-      .subscribe();
+      .subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await chatChannel.track({
+            user_id: currentUser.id,
+            user_name: currentUser.email.split('@')[0],
+            online_at: new Date().toISOString()
+          });
+        }
+      });
   }
 
   async function markIncomingAsRead() {
@@ -260,6 +535,15 @@
     const text = input.value.trim();
     if (!text) return;
     input.value = '';
+    document.getElementById('emoji-picker').style.display = 'none';
+
+    if (chatChannel && currentUser) {
+      chatChannel.send({
+        type: 'broadcast',
+        event: 'typing',
+        payload: { user_id: currentUser.id, isTyping: false }
+      });
+    }
 
     const tempId = 'temp-' + Date.now();
     const tempMsg = {
@@ -310,8 +594,8 @@
     });
     scrollToBottom();
 
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+    const fileExt = file.name.split('.').pop() || 'jpg';
+    const fileName = `img_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
 
     const { error: uploadError } = await sb.storage
       .from('chat-media')
@@ -324,13 +608,69 @@
 
     const { data: urlData } = sb.storage.from('chat-media').getPublicUrl(fileName);
 
-    const { data, error } = await sb
+    const { data } = await sb
       .from('messages')
       .insert([{
         sender_id: currentUser.id,
         sender_email: currentUser.email,
         media_url: urlData.publicUrl,
         media_type: 'image',
+        status: 'sent'
+      }])
+      .select()
+      .single();
+
+    const tempEl = document.getElementById(`msg-${tempId}`);
+    if (tempEl) tempEl.remove();
+    if (data && !document.getElementById(`msg-${data.id}`)) {
+      renderMessage(data);
+      scrollToBottom();
+    }
+  }
+
+  async function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    event.target.value = '';
+
+    const tempId = 'temp-' + Date.now();
+    renderMessage({
+      id: tempId,
+      sender_id: currentUser.id,
+      text_content: `📎 Fayl yüklənir: ${file.name}`,
+      media_type: 'none',
+      status: 'sending',
+      created_at: new Date().toISOString()
+    });
+    scrollToBottom();
+
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const fileName = `file_${Date.now()}_${safeName}`;
+
+    const { error: uploadError } = await sb.storage
+      .from('chat-media')
+      .upload(fileName, file, { contentType: file.type || 'application/octet-stream' });
+
+    if (uploadError) {
+      updateMessageStatusUI(tempId, 'failed');
+      return;
+    }
+
+    const { data: urlData } = sb.storage.from('chat-media').getPublicUrl(fileName);
+    const sizeKb = Math.max(1, Math.round(file.size / 1024));
+    const encodedPayload = JSON.stringify({
+      name: file.name,
+      size: `${sizeKb} KB`
+    });
+
+    const { data } = await sb
+      .from('messages')
+      .insert([{
+        sender_id: currentUser.id,
+        sender_email: currentUser.email,
+        media_url: urlData.publicUrl,
+        media_type: 'file',
+        text_content: encodedPayload,
         status: 'sent'
       }])
       .select()
@@ -422,6 +762,24 @@
     }
   }
 
+  function formatTextWithLinks(rawText) {
+    const urlRegex = /(https?:\/\/[^\s<]+)/g;
+    let result = '';
+    let lastIndex = 0;
+    let match;
+
+    while ((match = urlRegex.exec(rawText)) !== null) {
+      result += escapeHtml(rawText.slice(lastIndex, match.index)).replace(/\n/g, '<br>');
+      const cleanUrl = match[0].replace(/[.,!?;:]+$/, '');
+      const trailing = match[0].slice(cleanUrl.length);
+      const safeHref = escapeAttr(cleanUrl);
+      result += `<a class="chat-link" href="${safeHref}" target="_blank" rel="noopener noreferrer">${escapeHtml(cleanUrl)}</a>${escapeHtml(trailing)}`;
+      lastIndex = match.index + match[0].length;
+    }
+    result += escapeHtml(rawText.slice(lastIndex)).replace(/\n/g, '<br>');
+    return result;
+  }
+
   function renderMessage(msg) {
     const container = document.getElementById('messages-container');
     const isMine = msg.sender_id === currentUser.id;
@@ -431,12 +789,33 @@
 
     let contentHtml = '';
     if (msg.media_type === 'image' && msg.media_url) {
-      contentHtml += `<img src="${msg.media_url}" onclick="openImgModal('${msg.media_url}')">`;
+      contentHtml += `<img src="${escapeAttr(msg.media_url)}" onclick="openImgModal('${escapeAttr(msg.media_url)}')">`;
     } else if (msg.media_type === 'audio' && msg.media_url) {
-      contentHtml += `<audio controls src="${msg.media_url}"></audio>`;
+      contentHtml += `<audio controls src="${escapeAttr(msg.media_url)}"></audio>`;
+    } else if (msg.media_type === 'file' && msg.media_url) {
+      let fileName = 'Fayl';
+      let fileSize = '';
+      if (msg.text_content) {
+        try {
+          const parsed = JSON.parse(msg.text_content);
+          if (parsed.name) fileName = parsed.name;
+          if (parsed.size) fileSize = parsed.size;
+        } catch (_) {
+          fileName = msg.text_content;
+        }
+      }
+      contentHtml += `
+        <a class="file-card" href="${escapeAttr(msg.media_url)}" target="_blank" rel="noopener noreferrer" download="${escapeAttr(fileName)}">
+          <span class="file-icon">📄</span>
+          <span class="file-meta">
+            <span class="file-name">${escapeHtml(fileName)}</span>
+            ${fileSize ? `<span class="file-sub">${escapeHtml(fileSize)}</span>` : ''}
+          </span>
+        </a>`;
     }
-    if (msg.text_content) {
-      contentHtml += `<div>${escapeHtml(msg.text_content)}</div>`;
+
+    if (msg.text_content && msg.media_type !== 'file') {
+      contentHtml += `<div>${formatTextWithLinks(msg.text_content)}</div>`;
     }
 
     const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -471,7 +850,11 @@
   }
 
   function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  function escapeAttr(str) {
+    return String(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 </script>
 </body>
