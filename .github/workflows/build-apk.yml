@@ -78,8 +78,8 @@ jobs:
               applicationId "com.servis.chat"
               minSdk 23
               targetSdk 34
-              versionCode 3
-              versionName "1.2"
+              versionCode 4
+              versionName "1.3"
             }
             buildTypes {
               release {
@@ -99,6 +99,14 @@ jobs:
           </resources>
           EOF
 
+          cat << 'EOF' > android-wrapper/app/src/main/res/values/styles.xml
+          <resources>
+            <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+              <item name="android:windowSoftInputMode">adjustResize</item>
+            </style>
+          </resources>
+          EOF
+
           cat << 'EOF' > android-wrapper/app/src/main/res/drawable/ic_launcher_bg.xml
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
             <solid android:color="#16252C" />
@@ -111,15 +119,12 @@ jobs:
               android:height="108dp"
               android:viewportWidth="108"
               android:viewportHeight="108">
-            <!-- Arxa söhbət balonu -->
             <path
                 android:fillColor="#158276"
                 android:pathData="M38,26c-13.8,0 -25,10.1 -25,22.5c0,5.7 2.3,10.9 6.2,14.9L16,72l11.4,-3.8c3.2,1.3 6.7,2 10.4,2c1.4,0 2.8,-0.1 4.2,-0.4C40.3,64 42,56.1 47.4,50c5.3,-5.9 12.8,-10 21.2,-11c-1.3,-7.4 -9.6,-13 -20.6,-13" />
-            <!-- Ön söhbət balonu -->
             <path
                 android:fillColor="#1E6561"
                 android:pathData="M66,38c-12.1,0 -22,8.8 -22,19.7c0,5 2,9.6 5.5,13.1L46,78l10,-3.3c3.1,1.1 6.5,1.7 10,1.7c12.1,0 22,-8.8 22,-19.7S78.1,38 66,38" />
-            <!-- Ağ dairəvi söhbət balonu və dişli çarx + təsdiq işarəsi -->
             <path
                 android:fillColor="#FFFFFF"
                 android:pathData="M56,41.5c-8,0 -14.5,6.5 -14.5,14.5c0,2.8 0.8,5.4 2.2,7.6L42,69l5.3,-1.7c2,1.2 4.3,1.9 6.7,1.9c8,0 14.5,-6.5 14.5,-14.5S64,41.5 56,41.5z M56,64c-4.4,0 -8,-3.6 -8,-8s3.6,-8 8,-8s8,3.6 8,8S60.4,64 56,64z" />
@@ -158,6 +163,7 @@ jobs:
           cat << 'EOF' > android-wrapper/app/src/main/AndroidManifest.xml
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET" />
+            <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
             <uses-permission android:name="android.permission.RECORD_AUDIO" />
             <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
             <uses-permission android:name="android.permission.CAMERA" />
@@ -170,12 +176,13 @@ jobs:
               android:roundIcon="@mipmap/ic_launcher_round"
               android:hardwareAccelerated="true"
               android:usesCleartextTraffic="false"
-              android:theme="@style/Theme.AppCompat.NoActionBar">
+              android:theme="@style/AppTheme">
               <activity
                 android:name=".MainActivity"
                 android:exported="true"
                 android:label="@string/app_name"
                 android:hardwareAccelerated="true"
+                android:windowSoftInputMode="adjustResize"
                 android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN" />
@@ -195,21 +202,28 @@ jobs:
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
+          import android.view.View;
+          import android.view.ViewGroup;
           import android.webkit.PermissionRequest;
           import android.webkit.ValueCallback;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import android.widget.FrameLayout;
           import androidx.activity.result.ActivityResultLauncher;
           import androidx.activity.result.contract.ActivityResultContracts;
           import androidx.appcompat.app.AppCompatActivity;
           import androidx.core.content.ContextCompat;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowInsetsCompat;
           import java.util.ArrayList;
           import java.util.List;
 
           public class MainActivity extends AppCompatActivity {
             private static final String CHAT_URL = "https://ilqar2222.github.io/servis-chat/";
+            private FrameLayout rootContainer;
             private WebView webView;
             private ValueCallback<Uri[]> filePathCallback;
             private PermissionRequest pendingPermissionRequest;
@@ -242,8 +256,29 @@ jobs:
             @Override
             protected void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
+
+              rootContainer = new FrameLayout(this);
+              rootContainer.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+              ));
+
               webView = new WebView(this);
-              setContentView(webView);
+              webView.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+              ));
+              webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+              rootContainer.addView(webView);
+              setContentView(rootContainer);
+
+              ViewCompat.setOnApplyWindowInsetsListener(rootContainer, (v, insets) -> {
+                Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                int bottomInset = Math.max(bars.bottom, ime.bottom);
+                v.setPadding(bars.left, bars.top, bars.right, bottomInset);
+                return insets;
+              });
 
               requestBasicPermissions();
 
@@ -251,11 +286,28 @@ jobs:
               s.setJavaScriptEnabled(true);
               s.setDomStorageEnabled(true);
               s.setDatabaseEnabled(true);
-              s.setCacheMode(WebSettings.LOAD_DEFAULT);
+              s.setCacheMode(WebSettings.LOAD_NO_CACHE);
               s.setMediaPlaybackRequiresUserGesture(false);
               s.setAllowFileAccess(true);
+              s.setUseWideViewPort(true);
+              s.setLoadWithOverviewMode(true);
+              s.setTextZoom(100);
 
-              webView.setWebViewClient(new WebViewClient());
+              webView.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                  super.onPageFinished(view, url);
+                  String js = "javascript:(function(){" +
+                    "if(window.dispatchEvent){" +
+                    "window.dispatchEvent(new Event('focus'));" +
+                    "window.dispatchEvent(new Event('online'));" +
+                    "window.dispatchEvent(new Event('visibilitychange'));" +
+                    "}" +
+                    "})();";
+                  view.evaluateJavascript(js, null);
+                }
+              });
+
               webView.setWebChromeClient(new WebChromeClient() {
                 @Override
                 public void onPermissionRequest(final PermissionRequest request) {
@@ -287,6 +339,35 @@ jobs:
               });
 
               webView.loadUrl(CHAT_URL);
+            }
+
+            private void triggerLiveSync() {
+              if (webView != null) {
+                webView.onResume();
+                webView.resumeTimers();
+                webView.setNetworkAvailable(true);
+                String js = "javascript:(function(){" +
+                  "document.dispatchEvent(new Event('visibilitychange'));" +
+                  "window.dispatchEvent(new Event('focus'));" +
+                  "window.dispatchEvent(new Event('online'));" +
+                  "})();";
+                webView.evaluateJavascript(js, null);
+              }
+            }
+
+            @Override
+            protected void onResume() {
+              super.onResume();
+              triggerLiveSync();
+            }
+
+            @Override
+            protected void onPause() {
+              super.onPause();
+              if (webView != null) {
+                webView.onResume();
+                webView.resumeTimers();
+              }
             }
 
             private void requestBasicPermissions() {
