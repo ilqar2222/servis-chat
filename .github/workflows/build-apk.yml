@@ -78,8 +78,8 @@ jobs:
               applicationId "com.servis.chat"
               minSdk 23
               targetSdk 34
-              versionCode 2
-              versionName "1.1"
+              versionCode 3
+              versionName "1.2"
             }
             buildTypes {
               release {
@@ -101,7 +101,7 @@ jobs:
 
           cat << 'EOF' > android-wrapper/app/src/main/res/drawable/ic_launcher_bg.xml
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <solid android:color="#1565C0" />
+            <solid android:color="#16252C" />
           </shape>
           EOF
 
@@ -111,9 +111,27 @@ jobs:
               android:height="108dp"
               android:viewportWidth="108"
               android:viewportHeight="108">
+            <!-- Arxa söhbət balonu -->
+            <path
+                android:fillColor="#158276"
+                android:pathData="M38,26c-13.8,0 -25,10.1 -25,22.5c0,5.7 2.3,10.9 6.2,14.9L16,72l11.4,-3.8c3.2,1.3 6.7,2 10.4,2c1.4,0 2.8,-0.1 4.2,-0.4C40.3,64 42,56.1 47.4,50c5.3,-5.9 12.8,-10 21.2,-11c-1.3,-7.4 -9.6,-13 -20.6,-13" />
+            <!-- Ön söhbət balonu -->
+            <path
+                android:fillColor="#1E6561"
+                android:pathData="M66,38c-12.1,0 -22,8.8 -22,19.7c0,5 2,9.6 5.5,13.1L46,78l10,-3.3c3.1,1.1 6.5,1.7 10,1.7c12.1,0 22,-8.8 22,-19.7S78.1,38 66,38" />
+            <!-- Ağ dairəvi söhbət balonu və dişli çarx + təsdiq işarəsi -->
             <path
                 android:fillColor="#FFFFFF"
-                android:pathData="M28,32h52c3.3,0 6,2.7 6,6v24c0,3.3 -2.7,6 -6,6H44l-12,10V68h-4c-3.3,0 -6,-2.7 -6,-6V38C22,34.7 24.7,32 28,32z" />
+                android:pathData="M56,41.5c-8,0 -14.5,6.5 -14.5,14.5c0,2.8 0.8,5.4 2.2,7.6L42,69l5.3,-1.7c2,1.2 4.3,1.9 6.7,1.9c8,0 14.5,-6.5 14.5,-14.5S64,41.5 56,41.5z M56,64c-4.4,0 -8,-3.6 -8,-8s3.6,-8 8,-8s8,3.6 8,8S60.4,64 56,64z" />
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M56,50.5l1.2,2.3l2.6,0.4l-1.9,1.8l0.4,2.6l-2.3,-1.2l-2.3,1.2l0.4,-2.6l-1.9,-1.8l2.6,-0.4z" />
+            <path
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="2.5"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round"
+                android:pathData="M51,56l3.5,3.5l6.5,-6.5" />
           </vector>
           EOF
 
@@ -150,12 +168,14 @@ jobs:
               android:label="@string/app_name"
               android:icon="@mipmap/ic_launcher"
               android:roundIcon="@mipmap/ic_launcher_round"
+              android:hardwareAccelerated="true"
               android:usesCleartextTraffic="false"
               android:theme="@style/Theme.AppCompat.NoActionBar">
               <activity
                 android:name=".MainActivity"
                 android:exported="true"
                 android:label="@string/app_name"
+                android:hardwareAccelerated="true"
                 android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN" />
@@ -230,6 +250,8 @@ jobs:
               WebSettings s = webView.getSettings();
               s.setJavaScriptEnabled(true);
               s.setDomStorageEnabled(true);
+              s.setDatabaseEnabled(true);
+              s.setCacheMode(WebSettings.LOAD_DEFAULT);
               s.setMediaPlaybackRequiresUserGesture(false);
               s.setAllowFileAccess(true);
 
